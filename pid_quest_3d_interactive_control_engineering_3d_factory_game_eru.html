@@ -1,0 +1,1757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PID QUEST 3D — Interactive Control Engineering & 3D Factory Game | ERU</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&family=Inter:wght@400;500;600;700;800&display=swap');
+
+    :root {
+      --purple-deep: #4c1d95;
+      --purple-main: #7c3aed;
+      --purple-bright: #9333ea;
+      --purple-soft: #f5f3ff;
+      --surface: #ffffff;
+    }
+
+    body {
+      font-family: 'Inter', 'Cairo', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #f3e8ff 0%, #ffffff 42%, #faf5ff 100%);
+      color: #1e1b4b;
+      overflow-x: hidden;
+    }
+
+    .rtl { direction: rtl; font-family: 'Cairo', 'Inter', sans-serif; }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(139, 92, 246, 0.18);
+      box-shadow: 0 10px 30px -10px rgba(109, 40, 217, 0.12);
+    }
+
+    .purple-glow {
+      box-shadow: 0 12px 32px -6px rgba(124, 58, 237, 0.35);
+    }
+
+    .nav-tab {
+      transition: all 0.2s ease;
+    }
+    .nav-tab.active {
+      background: linear-gradient(135deg, #7c3aed, #9333ea);
+      color: #ffffff;
+      box-shadow: 0 6px 18px -4px rgba(124, 58, 237, 0.45);
+    }
+
+    input[type="range"] {
+      accent-color: #7c3aed;
+      cursor: pointer;
+    }
+
+    @keyframes floatCoin {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-48px) scale(1.25); }
+    }
+    .coin-float {
+      animation: floatCoin 1.1s ease-out forwards;
+      pointer-events: none;
+    }
+
+    @keyframes pulseBorder {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(124, 58, 237, 0.35); }
+      50% { box-shadow: 0 0 0 8px rgba(124, 58, 237, 0); }
+    }
+    .pulse-ring { animation: pulseBorder 2.4s infinite; }
+
+    #threeContainer canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      border-radius: 1rem;
+      cursor: grab;
+    }
+    #threeContainer canvas:active { cursor: grabbing; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP GAMIFIED HUD NAVBAR -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-purple-100 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 to-purple-700 text-white flex items-center justify-center shadow-md">
+          <i data-lucide="cpu" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-base sm:text-lg tracking-tight bg-gradient-to-r from-violet-700 to-purple-600 bg-clip-text text-transparent">PID QUEST 3D</span>
+            <span class="hidden sm:inline-block text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">ERU Mechatronics</span>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-none">Prof. Dr. Youssef Fawzy · Interactive Lab &amp; Game</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1 bg-purple-50/90 p-1 rounded-xl border border-purple-100 overflow-x-auto max-w-full">
+        <button data-tab="home" class="nav-tab active px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-purple-900 flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="sparkles" class="w-4 h-4"></i><span>Presentation</span>
+        </button>
+        <button data-tab="factory" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-purple-900 flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="factory" class="w-4 h-4"></i><span>3D Factory</span>
+        </button>
+        <button data-tab="missions" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-purple-900 flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="gamepad-2" class="w-4 h-4"></i><span>Tuning Game</span>
+        </button>
+        <button data-tab="quiz" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-purple-900 flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="zap" class="w-4 h-4"></i><span>Class Quiz</span>
+        </button>
+        <button data-tab="ai" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-purple-900 flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="brain-circuit" class="w-4 h-4"></i><span>PID vs AI &amp; Shop</span>
+        </button>
+      </nav>
+
+      <!-- Gamification HUD -->
+      <div class="flex items-center gap-2">
+        <div id="coinBadge" class="relative flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-50 to-yellow-100 border border-amber-300 text-amber-900 font-bold text-xs sm:text-sm shadow-sm">
+          <span>🪙</span>
+          <span id="coinCount">100</span>
+          <span class="hidden md:inline text-[11px] font-semibold text-amber-700">Coins</span>
+        </div>
+        <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-100 border border-purple-200 text-purple-900 font-bold text-xs">
+          <span>🏆</span>
+          <span id="rankLabel">Lv.1 Apprentice</span>
+        </div>
+        <button id="muteBtn" title="Toggle Sound Effects" class="p-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 transition">
+          <i id="muteIcon" data-lucide="volume-2" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOAST NOTIFICATION AREA -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5">
+
+    <!-- ===================== SECTION 1: HERO & PRESENTATION WALKTHROUGH ===================== -->
+    <section id="tab-home" class="space-y-6">
+      <!-- WOW HERO BANNER -->
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-violet-700 via-purple-700 to-indigo-800 text-white p-6 sm:p-10 purple-glow">
+        <div class="absolute -top-20 -right-20 w-72 h-72 bg-fuchsia-400/20 rounded-full blur-3xl"></div>
+        <div class="absolute -bottom-24 -left-16 w-72 h-72 bg-violet-300/20 rounded-full blur-3xl"></div>
+        <div class="relative z-10 grid lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-7 space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-semibold">
+              <span>🎓 Egyptian Russian University · Mechatronics &amp; Robotics</span>
+            </div>
+            <h1 class="text-3xl sm:text-5xl font-extrabold leading-tight tracking-tight">
+              Master <span class="text-fuchsia-200">PID Tuning</span> in a Live <span class="text-amber-200">3D Smart Factory</span>
+            </h1>
+            <p class="text-purple-100 text-sm sm:text-base max-w-2xl leading-relaxed">
+              Interactive classroom companion for <strong>PID Controller Tuning &amp; Industrial Applications</strong>.
+              Control a live 3D 800 °C metallurgy furnace, play tuning missions (Ziegler–Nichols, Cohen–Coon, Lambda, Relay Feedback &amp; NN-PID), earn coins, and battle your colleagues!
+            </p>
+            <p class="rtl text-purple-200 text-sm font-semibold">
+              أهلاً بيكم يا بشمهندسين! جرّبوا التحكم في المصنع الـ 3D، طبّقوا طرق الـ Tuning بإيدكم، واجمعوا Coins لفتح ترقيات المصنع!
+            </p>
+            <div class="flex flex-wrap gap-3 pt-1">
+              <button data-goto="factory" class="pulse-ring px-5 py-3 rounded-xl bg-white text-purple-800 font-extrabold text-sm hover:bg-purple-50 transition flex items-center gap-2 shadow-lg">
+                <i data-lucide="factory" class="w-4 h-4"></i>
+                Launch 3D Factory Lab
+              </button>
+              <button data-goto="missions" class="px-5 py-3 rounded-xl bg-fuchsia-500/30 hover:bg-fuchsia-500/45 border border-white/30 text-white font-bold text-sm transition flex items-center gap-2">
+                <i data-lucide="gamepad-2" class="w-4 h-4"></i>
+                Play Tuning Missions (+750 🪙)
+              </button>
+              <button data-goto="quiz" class="px-5 py-3 rounded-xl bg-amber-400 text-purple-950 font-extrabold text-sm hover:bg-amber-300 transition flex items-center gap-2">
+                <i data-lucide="zap" class="w-4 h-4"></i>
+                Class Quiz Battle
+              </button>
+            </div>
+          </div>
+
+          <!-- Hero Interactive Live Stat Cards -->
+          <div class="lg:col-span-5 grid grid-cols-2 gap-3">
+            <div class="rounded-2xl bg-white/12 backdrop-blur-md border border-white/20 p-4">
+              <div class="text-xs text-purple-200 font-semibold">Industrial Adoption</div>
+              <div class="text-3xl font-extrabold text-white mt-1">&gt;95%</div>
+              <div class="text-[11px] text-purple-200 mt-1">of plant loops use PID/PI (ISA)</div>
+            </div>
+            <div class="rounded-2xl bg-white/12 backdrop-blur-md border border-white/20 p-4">
+              <div class="text-xs text-purple-200 font-semibold">3D Plant Loops</div>
+              <div class="text-3xl font-extrabold text-amber-200 mt-1">3 Live</div>
+              <div class="text-[11px] text-purple-200 mt-1">800°C Furnace · Flow · Level</div>
+            </div>
+            <div class="rounded-2xl bg-white/12 backdrop-blur-md border border-white/20 p-4">
+              <div class="text-xs text-purple-200 font-semibold">Tuning Methods</div>
+              <div class="text-3xl font-extrabold text-fuchsia-200 mt-1">6 Modes</div>
+              <div class="text-[11px] text-purple-200 mt-1">Z–N · C–C · λ · Relay · NN-PID</div>
+            </div>
+            <div class="rounded-2xl bg-white/12 backdrop-blur-md border border-white/20 p-4">
+              <div class="text-xs text-purple-200 font-semibold">Your Progress</div>
+              <div class="text-3xl font-extrabold text-emerald-200 mt-1" id="heroProgress">0/4</div>
+              <div class="text-[11px] text-purple-200 mt-1">Missions Cleared</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE PRESENTATION DECK SECTIONS -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-purple-950">Presentation Interactive Modules <span class="rtl text-purple-600 text-base font-bold mr-1">(شرح البريزنتشن التفاعلي)</span></h2>
+          <p class="text-xs sm:text-sm text-slate-600">Follow along during the lecture — click <strong>Claim +25 🪙</strong> after each section to level up!</p>
+        </div>
+        <span id="deckProgressBadge" class="px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-bold">0 / 6 Modules Completed</span>
+      </div>
+
+      <div id="presentationGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Populated cleanly via JS so every Claim button works -->
+      </div>
+    </section>
+
+    <!-- ===================== SECTION 2: 3D SMART FACTORY LAB ===================== -->
+    <section id="tab-factory" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-purple-950 flex items-center gap-2">
+            <i data-lucide="factory" class="w-6 h-6 text-purple-600"></i>
+            3D Smart Industrial Plant Simulator
+            <span class="rtl text-sm font-bold text-purple-600">(مصنع ثلاثي الأبعاد تفاعلي)</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600">Drag to orbit the 3D factory · Switch industrial loops · Apply tuning methods live · Inject disturbances!</p>
+        </div>
+        <!-- Process Selector -->
+        <div class="flex flex-wrap gap-1.5 bg-purple-100/80 p-1 rounded-xl border border-purple-200">
+          <button data-process="furnace" class="proc-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-700 text-white shadow-sm">🔥 800 °C Furnace (PID)</button>
+          <button data-process="flow" class="proc-btn px-3 py-1.5 rounded-lg text-xs font-bold text-purple-900 hover:bg-white/70">💧 Noisy Flow (PI)</button>
+          <button data-process="level" class="proc-btn px-3 py-1.5 rounded-lg text-xs font-bold text-purple-900 hover:bg-white/70">🛢️ Surge Tank (Level)</button>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-12 gap-5">
+        <!-- LEFT: 3D WEBGL VIEWPORT + LIVE CHART -->
+        <div class="lg:col-span-8 space-y-4">
+          <!-- 3D Viewport Card -->
+          <div class="glass-card rounded-2xl p-3 relative">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
+              <div class="flex items-center gap-2">
+                <span id="factoryStatusDot" class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
+                <span id="factoryStatusText" class="text-xs font-bold text-purple-950">SYSTEM STABLE — LOCKED ON SETPOINT</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button data-cam="overview" class="cam-btn px-2.5 py-1 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-900 text-[11px] font-bold">Overview</button>
+                <button data-cam="furnace" class="cam-btn px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 text-[11px] font-bold">Furnace</button>
+                <button data-cam="tank" class="cam-btn px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 text-[11px] font-bold">Tank &amp; Valve</button>
+                <button id="toggleSpinBtn" class="px-2.5 py-1 rounded-lg bg-purple-600 text-white text-[11px] font-bold">Auto-Orbit: ON</button>
+              </div>
+            </div>
+
+            <!-- THREE.JS CANVAS CONTAINER -->
+            <div id="threeContainer" class="relative w-full h-72 sm:h-96 rounded-2xl overflow-hidden bg-gradient-to-b from-purple-50 to-indigo-100 border border-purple-200">
+              <!-- Live 3D Overlay HUD -->
+              <div class="absolute top-3 left-3 z-10 flex flex-wrap gap-2 pointer-events-none">
+                <div class="px-3 py-1.5 rounded-xl bg-white/90 backdrop-blur border border-purple-200 shadow-sm">
+                  <div class="text-[10px] font-bold text-slate-500 uppercase">Process Variable (PV)</div>
+                  <div id="hudPV" class="text-lg font-extrabold text-purple-800">800.0 °C</div>
+                </div>
+                <div class="px-3 py-1.5 rounded-xl bg-white/90 backdrop-blur border border-purple-200 shadow-sm">
+                  <div class="text-[10px] font-bold text-slate-500 uppercase">Setpoint (SP)</div>
+                  <div id="hudSP" class="text-lg font-extrabold text-indigo-700">800.0 °C</div>
+                </div>
+                <div class="px-3 py-1.5 rounded-xl bg-white/90 backdrop-blur border border-purple-200 shadow-sm">
+                  <div class="text-[10px] font-bold text-slate-500 uppercase">Control Output (CO)</div>
+                  <div id="hudCO" class="text-lg font-extrabold text-fuchsia-700">50.0 %</div>
+                </div>
+              </div>
+              <div class="absolute bottom-3 left-3 z-10 pointer-events-none px-2.5 py-1 rounded-lg bg-purple-950/75 text-white text-[11px] font-medium">
+                🖱️ Drag to rotate 3D Factory · Active Mode: <span id="hudMode" class="font-bold text-amber-300">Well-Tuned PID</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- LIVE TELEMETRY CHART -->
+          <div class="glass-card rounded-2xl p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="font-extrabold text-sm text-purple-950 flex items-center gap-2">
+                <i data-lucide="activity" class="w-4 h-4 text-purple-600"></i>
+                Real-Time Closed-Loop Response Telemetry
+              </h3>
+              <div class="flex flex-wrap gap-2 text-xs">
+                <span class="px-2.5 py-1 rounded-lg bg-purple-50 border border-purple-200 font-bold text-purple-900">Overshoot: <span id="kpiOS" class="text-rose-600">0.0%</span></span>
+                <span class="px-2.5 py-1 rounded-lg bg-purple-50 border border-purple-200 font-bold text-purple-900">Error: <span id="kpiErr" class="text-purple-700">0.0</span></span>
+                <span class="px-2.5 py-1 rounded-lg bg-purple-50 border border-purple-200 font-bold text-purple-900">Valve Wear: <span id="kpiWear" class="text-emerald-600">Low</span></span>
+              </div>
+            </div>
+            <div class="relative h-60 w-full">
+              <canvas id="telemetryChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: TUNING CONTROL PANEL -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="glass-card rounded-2xl p-4 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-extrabold text-base text-purple-950">PID Tuning Console</h3>
+              <button id="resetSimBtn" class="px-2.5 py-1 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-800 text-xs font-bold flex items-center gap-1">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Step Test
+              </button>
+            </div>
+
+            <!-- 1-Click Tuning Method Presets -->
+            <div>
+              <label class="text-xs font-bold text-slate-600 uppercase tracking-wide block mb-2">Apply Tuning Method Preset</label>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button data-preset="ponly" class="preset-btn px-2.5 py-2 rounded-xl border border-purple-200 bg-white hover:bg-purple-50 text-xs font-bold text-purple-900 text-left">P-Only (Offset)</button>
+                <button data-preset="zn" class="preset-btn px-2.5 py-2 rounded-xl border border-purple-200 bg-white hover:bg-purple-50 text-xs font-bold text-rose-700 text-left">Ziegler–Nichols</button>
+                <button data-preset="cc" class="preset-btn px-2.5 py-2 rounded-xl border border-purple-200 bg-white hover:bg-purple-50 text-xs font-bold text-amber-700 text-left">Cohen–Coon</button>
+                <button data-preset="lambda" class="preset-btn px-2.5 py-2 rounded-xl border border-purple-200 bg-purple-50 hover:bg-purple-100 text-xs font-bold text-emerald-700 text-left">Lambda (λ) Smooth</button>
+                <button data-preset="relay" class="preset-btn px-2.5 py-2 rounded-xl border border-purple-200 bg-white hover:bg-purple-50 text-xs font-bold text-indigo-700 text-left">⚡ Relay Autotune</button>
+                <button data-preset="nnpid" class="preset-btn px-2.5 py-2 rounded-xl border border-fuchsia-300 bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white text-xs font-bold text-left shadow-sm">🤖 NN-PID AI Mode</button>
+              </div>
+            </div>
+
+            <!-- Sliders -->
+            <div class="space-y-3 pt-1">
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span class="text-purple-950">Setpoint (SP)</span>
+                  <span id="valSP" class="text-purple-700">800 °C</span>
+                </div>
+                <input id="sliderSP" type="range" min="200" max="1000" step="10" value="800" class="w-full" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span class="text-purple-950">Proportional Gain (<span class="text-purple-700">Kp</span> — Present)</span>
+                  <span id="valKp" class="text-purple-700">1.80</span>
+                </div>
+                <input id="sliderKp" type="range" min="0.1" max="8.0" step="0.1" value="1.8" class="w-full" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span class="text-purple-950">Integral Gain (<span class="text-purple-700">Ki</span> — Past)</span>
+                  <span id="valKi" class="text-purple-700">0.45</span>
+                </div>
+                <input id="sliderKi" type="range" min="0.0" max="3.0" step="0.05" value="0.45" class="w-full" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span class="text-purple-950">Derivative Gain (<span class="text-purple-700">Kd</span> — Future)</span>
+                  <span id="valKd" class="text-purple-700">0.35</span>
+                </div>
+                <input id="sliderKd" type="range" min="0.0" max="2.5" step="0.05" value="0.35" class="w-full" />
+              </div>
+            </div>
+
+            <!-- Stress Test Buttons -->
+            <div class="pt-2 border-t border-purple-100 space-y-2">
+              <label class="text-xs font-bold text-slate-600 uppercase tracking-wide block">Real-Plant Stress Tests</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="disturbBtn" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="flame" class="w-4 h-4"></i> Inject Disturbance
+                </button>
+                <button id="noiseBtn" class="px-3 py-2 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="radio" class="w-4 h-4"></i> Noise: <span id="noiseState">OFF</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Live Engineering Explanation Box -->
+            <div id="methodInsight" class="p-3 rounded-xl bg-purple-50 border border-purple-200 text-xs text-purple-950 leading-relaxed">
+              <strong>Lambda (λ) / Well-Tuned PID:</strong> Smooth, zero-overshoot approach to 800 °C with zero steady-state offset. Ideal for thermal processes!
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== SECTION 3: TUNING ARENA GAME ===================== -->
+    <section id="tab-missions" class="hidden space-y-5">
+      <div class="glass-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-purple-50 to-white">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-purple-950 flex items-center gap-2">
+            <i data-lucide="gamepad-2" class="w-6 h-6 text-purple-600"></i>
+            PID Tuning Challenge Arena <span class="rtl text-base font-bold text-purple-600">(تحديات ضبط الـ PID)</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600">Pick a real engineering mission, tune <span class="font-bold text-purple-700">Kp, Ki, Kd</span> (or switch modes), then hit <strong>Evaluate Mission</strong> to win Coins &amp; Stars!</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="px-3 py-1.5 rounded-xl bg-purple-700 text-white text-xs font-bold">Total Possible: +750 🪙</span>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-12 gap-5">
+        <!-- Mission List -->
+        <div id="missionList" class="lg:col-span-5 space-y-3"></div>
+
+        <!-- Active Mission Workbench -->
+        <div class="lg:col-span-7 glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span id="mBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800">MISSION 1</span>
+              <h3 id="mTitle" class="text-lg font-extrabold text-purple-950 mt-1">Tame the 800 °C Metallurgy Furnace</h3>
+            </div>
+            <span id="mReward" class="px-3 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-extrabold text-xs">+150 🪙</span>
+          </div>
+
+          <p id="mDesc" class="text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
+
+          <!-- Target Criteria Chips -->
+          <div id="mCriteria" class="flex flex-wrap gap-2"></div>
+
+          <!-- Mission Sliders -->
+          <div class="grid sm:grid-cols-3 gap-3 bg-purple-50/80 p-3.5 rounded-xl border border-purple-100">
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1"><span>Kp</span><span id="mValKp" class="text-purple-700">1.0</span></div>
+              <input id="mKp" type="range" min="0.1" max="8.0" step="0.1" value="1.0" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1"><span>Ki</span><span id="mValKi" class="text-purple-700">0.0</span></div>
+              <input id="mKi" type="range" min="0.0" max="3.0" step="0.05" value="0.0" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1"><span>Kd</span><span id="mValKd" class="text-purple-700">0.0</span></div>
+              <input id="mKd" type="range" min="0.0" max="2.5" step="0.05" value="0.0" class="w-full" />
+            </div>
+          </div>
+
+          <!-- Mission Response Chart -->
+          <div class="relative h-56 w-full bg-white rounded-xl border border-purple-100 p-2">
+            <canvas id="missionChart"></canvas>
+          </div>
+
+          <!-- Mission Actions & Feedback -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex gap-2">
+              <button id="evalMissionBtn" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-purple-700 hover:from-violet-700 hover:to-purple-800 text-white font-extrabold text-xs sm:text-sm shadow-md transition flex items-center gap-2">
+                <i data-lucide="play" class="w-4 h-4"></i> Run &amp; Evaluate Mission
+              </button>
+              <button id="hintMissionBtn" class="px-4 py-2.5 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 font-bold text-xs sm:text-sm transition">
+                💡 Engineering Hint
+              </button>
+            </div>
+            <div id="mMetrics" class="text-xs font-bold text-slate-600"></div>
+          </div>
+
+          <div id="mFeedback" class="hidden p-3.5 rounded-xl text-xs sm:text-sm font-semibold"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== SECTION 4: CLASS QUIZ BATTLE ===================== -->
+    <section id="tab-quiz" class="hidden max-w-3xl mx-auto space-y-5">
+      <div class="glass-card rounded-2xl p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-purple-100 text-purple-800">Live Classroom Challenge</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-purple-950 mt-1">PID &amp; AI Engineering Quiz Battle ⚡</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="quizStreak" class="px-3 py-1 rounded-full bg-orange-100 text-orange-800 text-xs font-extrabold">🔥 Streak: 0</span>
+            <span id="quizCounter" class="px-3 py-1 rounded-full bg-purple-100 text-purple-900 text-xs font-extrabold">Q 1 / 8</span>
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full h-2.5 bg-purple-100 rounded-full overflow-hidden">
+          <div id="quizBar" class="h-full bg-gradient-to-r from-violet-600 to-fuchsia-500 transition-all duration-300" style="width: 12.5%"></div>
+        </div>
+
+        <!-- Question Card -->
+        <div id="quizCard" class="space-y-4">
+          <h3 id="quizQ" class="text-base sm:text-lg font-extrabold text-purple-950 leading-snug"></h3>
+          <p id="quizQAr" class="rtl text-sm text-purple-700 font-semibold"></p>
+          <div id="quizOptions" class="grid sm:grid-cols-2 gap-3"></div>
+          <div id="quizExplain" class="hidden p-3.5 rounded-xl bg-purple-50 border border-purple-200 text-xs sm:text-sm text-purple-950"></div>
+          <div class="flex justify-end">
+            <button id="nextQuizBtn" class="hidden px-5 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-sm transition">Next Question →</button>
+          </div>
+        </div>
+
+        <!-- Final Score Screen -->
+        <div id="quizResult" class="hidden text-center py-6 space-y-4">
+          <div class="text-5xl">🏆</div>
+          <h3 class="text-2xl font-extrabold text-purple-950">Quiz Battle Complete!</h3>
+          <p id="quizScoreText" class="text-base font-bold text-purple-700"></p>
+          <button id="restartQuizBtn" class="px-6 py-3 rounded-xl bg-gradient-to-r from-violet-600 to-purple-700 text-white font-extrabold text-sm shadow-md">Play Again</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== SECTION 5: PID VS NEURAL NETWORKS & COIN SHOP ===================== -->
+    <section id="tab-ai" class="hidden space-y-6">
+      <!-- PID vs Neural Networks Interactive Section -->
+      <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-fuchsia-100 text-fuchsia-800">Bonus Engineering Comparison</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-purple-950 mt-1">PID Tuning Methods vs. Neural Networks <span class="rtl text-base text-purple-600">(مقارنة الشبكات العصبية)</span></h2>
+          </div>
+          <button id="tryNNBtn" class="px-4 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-bold text-xs sm:text-sm shadow-md flex items-center gap-1.5">
+            <i data-lucide="brain-circuit" class="w-4 h-4"></i> Test NN-PID in 3D Factory
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-purple-800 text-white">
+                <th class="p-3 rounded-tl-xl">Criterion</th>
+                <th class="p-3">Classical &amp; Modern PID Tuning</th>
+                <th class="p-3 rounded-tr-xl">Neural Networks (NN) Control</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-purple-100 bg-white">
+              <tr><td class="p-3 font-bold text-purple-950">Core Principle</td><td class="p-3">Analytical 3-term law (Kp, Ki, Kd) tuned via Z–N, Cohen–Coon, Lambda, or Relay.</td><td class="p-3">Data-driven weights learned via Backpropagation / Reinforcement Learning.</td></tr>
+              <tr class="bg-purple-50/40"><td class="p-3 font-bold text-purple-950">Model Dependency</td><td class="p-3">Uses linear FOPDT approximation or quick Step/Relay test.</td><td class="p-3">Model-Free — needs no physical equations, but requires rich training datasets.</td></tr>
+              <tr><td class="p-3 font-bold text-purple-950">Nonlinearity &amp; MIMO</td><td class="p-3">Best near a single operating point; degrades on strongly nonlinear plants.</td><td class="p-3">Excels on Highly Nonlinear, Time-Varying &amp; MIMO systems (6-DOF robots, drones).</td></tr>
+              <tr class="bg-purple-50/40"><td class="p-3 font-bold text-purple-950">Safety &amp; Interpretability</td><td class="p-3"><strong class="text-emerald-700">White-Box:</strong> Mathematically provable stability (Gain/Phase margin).</td><td class="p-3"><strong class="text-rose-700">Black-Box:</strong> Hard to guarantee safety on unseen Out-of-Distribution states.</td></tr>
+              <tr><td class="p-3 font-bold text-purple-950">Hardware &amp; Speed</td><td class="p-3">Ultra-lightweight — runs in &lt;1 ms on any PLC or microcontroller.</td><td class="p-3">Needs heavier compute (DSP / FPGA / Edge GPU) and longer validation.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-gradient-to-r from-violet-600 to-purple-700 text-white flex flex-wrap items-center justify-between gap-4">
+          <div class="space-y-1 max-w-2xl">
+            <div class="text-xs font-bold text-amber-200 uppercase">The State-of-the-Art Hybrid Solution</div>
+            <h3 class="text-lg font-extrabold">Neural-Network Adaptive PID (NN-PID Supervisor)</h3>
+            <p class="text-xs sm:text-sm text-purple-100">Keep the <strong>PID</strong> on the low-level loop for mathematical safety, and place a <strong>Neural Network</strong> above it as an online supervisor that adapts Kp, Ki, Kd in real time as load or payload changes!</p>
+          </div>
+          <div class="px-4 py-2.5 rounded-xl bg-white/15 border border-white/25 text-xs font-mono text-center">
+            [NN Supervisor] ──(Online Kp, Ki, Kd)──▶ [PID Core] ──▶ [3D Plant]
+          </div>
+        </div>
+      </div>
+
+      <!-- COIN SHOP & 3D FACTORY UPGRADES -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xl font-extrabold text-purple-950">🪙 Coin Upgrade Shop <span class="rtl text-base text-purple-600">(متجر ترقيات المصنع الـ 3D)</span></h2>
+            <p class="text-xs sm:text-sm text-slate-600">Spend your earned Coins to customize the 3D Factory theme and unlock Pro badges!</p>
+          </div>
+        </div>
+        <div id="shopGrid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="mt-8 border-t border-purple-100 bg-white/80 py-3 text-center text-xs text-slate-500">
+    PID QUEST 3D · Egyptian Russian University (ERU) — Mechatronics &amp; Robotics Engineering · Supervised by Prof. Dr. Youssef Fawzy · Built for Live Interactive Lecture
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. GLOBAL APP STATE & AUDIO SYNTHESIZER (Web Audio API)
+    // =========================================================================
+    const state = {
+      coins: 100,
+      muted: false,
+      completedModules: new Set(),
+      completedMissions: new Set(),
+      unlockedItems: new Set(['theme-royal']),
+      activeTheme: 'theme-royal',
+      // 3D Factory Simulation State
+      process: 'furnace',
+      sp: 800,
+      kp: 1.8,
+      ki: 0.45,
+      kd: 0.35,
+      pv: 100,
+      co: 0,
+      integral: 0,
+      prevErr: 0,
+      disturbance: 0,
+      noiseOn: false,
+      relayMode: false,
+      nnMode: false,
+      maxPV: 100,
+      simTick: 0,
+      autoOrbit: true,
+      modeLabel: 'Well-Tuned PID',
+      // Quiz State
+      quizIdx: 0,
+      quizScore: 0,
+      quizStreak: 0,
+      quizAnswered: false,
+      // Active Mission
+      activeMissionId: 0
+    };
+
+    try {
+      const saved = localStorage.getItem('pid_quest_coins');
+      if (saved && !isNaN(Number(saved))) state.coins = Math.max(100, Number(saved));
+    } catch (e) {}
+
+    let audioCtx = null;
+    function ensureAudio() {
+      if (state.muted) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, dur = 0.12, type = 'sine', vol = 0.08) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(vol, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + dur);
+    }
+
+    function playCoinSound() {
+      playTone(880, 0.09, 'triangle', 0.09);
+      setTimeout(() => playTone(1318.5, 0.16, 'triangle', 0.09), 75);
+    }
+
+    function playWinFanfare() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        setTimeout(() => playTone(f, 0.18, 'triangle', 0.1), i * 90);
+      });
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 70, spread: 65, origin: { y: 0.65 }, colors: ['#7c3aed', '#c026d3', '#f59e0b', '#ffffff'] });
+      }
+    }
+
+    function showToast(msg, type = 'purple') {
+      const box = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = {
+        purple: 'bg-purple-800 text-white border-purple-500',
+        success: 'bg-emerald-600 text-white border-emerald-400',
+        warn: 'bg-amber-500 text-purple-950 border-amber-300'
+      };
+      el.className = `px-4 py-2.5 rounded-xl border shadow-lg text-xs sm:text-sm font-bold transition-all ${colors[type] || colors.purple}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function addCoins(amount, reason) {
+      state.coins += amount;
+      try { localStorage.setItem('pid_quest_coins', String(state.coins)); } catch (e) {}
+      updateHUD();
+      playCoinSound();
+      const badge = document.getElementById('coinBadge');
+      const pop = document.createElement('span');
+      pop.textContent = `+${amount} 🪙`;
+      pop.className = 'coin-float absolute -top-4 left-1/2 -translate-x-1/2 text-xs font-extrabold text-amber-600 whitespace-nowrap';
+      badge.appendChild(pop);
+      setTimeout(() => pop.remove(), 1100);
+      if (reason) showToast(`${reason} (+${amount} 🪙)`, 'success');
+    }
+
+    function updateHUD() {
+      document.getElementById('coinCount').textContent = state.coins;
+      let rank = 'Lv.1 Apprentice';
+      if (state.coins >= 600) rank = 'Lv.4 AI-PID Architect';
+      else if (state.coins >= 350) rank = 'Lv.3 Tuning Master';
+      else if (state.coins >= 200) rank = 'Lv.2 Control Engineer';
+      document.getElementById('rankLabel').textContent = rank;
+      document.getElementById('heroProgress').textContent = `${state.completedMissions.size}/4`;
+      document.getElementById('deckProgressBadge').textContent = `${state.completedModules.size} / 6 Modules Completed`;
+    }
+
+    // =========================================================================
+    // 2. TAB NAVIGATION
+    // =========================================================================
+    function switchTab(tabName) {
+      playTone(540, 0.05, 'sine', 0.04);
+      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+      const target = document.getElementById(`tab-${tabName}`);
+      if (target) target.classList.remove('hidden');
+      document.querySelectorAll('.nav-tab').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tabName);
+      });
+      if (tabName === 'factory') {
+        setTimeout(() => {
+          resizeThree();
+          if (telemetryChart) telemetryChart.resize();
+        }, 60);
+      }
+      if (tabName === 'missions') {
+        setTimeout(() => {
+          if (missionChart) missionChart.resize();
+        }, 60);
+      }
+    }
+
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.querySelectorAll('[data-goto]').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.goto));
+    });
+    document.getElementById('muteBtn').addEventListener('click', () => {
+      state.muted = !state.muted;
+      const icon = document.getElementById('muteIcon');
+      icon.setAttribute('data-lucide', state.muted ? 'volume-x' : 'volume-2');
+      if (window.lucide) lucide.createIcons();
+    });
+
+    // =========================================================================
+    // 3. PRESENTATION INTERACTIVE MODULES (HOME TAB)
+    // =========================================================================
+    const presentationModules = [
+      {
+        id: 'm1',
+        slides: 'Slides 1–4',
+        title: 'Closed-Loop Feedback Core',
+        ar: 'الحلقة المغلقة وإشارة الخطأ',
+        formula: 'e(t) = SP − PV',
+        desc: 'Over 95% of industrial loops use PID/PI. The controller compares Setpoint (SP) with Sensor PV to drive Error to zero for Setpoint Tracking & Disturbance Rejection.',
+        actionTab: 'factory'
+      },
+      {
+        id: 'm2',
+        slides: 'Slides 5–6',
+        title: 'P, I, D Actions (Present, Past, Future)',
+        ar: 'دور Kp و Ki و Kd وتأثير الضبط',
+        formula: 'Gc(s) = Kp + Ki/s + Kd·s',
+        desc: 'Kp reacts now (speeds rise time), Ki accumulates past error (zeroes offset), Kd predicts future slope (brakes overshoot, sensitive to sensor noise).',
+        actionTab: 'factory'
+      },
+      {
+        id: 'm3',
+        slides: 'Slides 7–10',
+        title: 'Classical: FOPDT, Z–N & Cohen–Coon',
+        ar: 'الطرق الكلاسيكية ومنحنى S-Curve',
+        formula: 'G(s) = K·e^(−Td·s) / (τs + 1)',
+        desc: 'Open-Loop Step Test extracts Gain K, Dead Time Td, and Time Constant τ. Use Z–N (1942) for Td/τ < 0.5, or Cohen–Coon (1953) for large dead time.',
+        actionTab: 'missions'
+      },
+      {
+        id: 'm4',
+        slides: 'Slides 11–13',
+        title: 'Modern: Lambda (λ) & Relay Autotuning',
+        ar: 'طريقة لامدا والضبط الذاتي الآلي',
+        formula: 'Ku = 4d / (π · a)',
+        desc: 'Lambda tuning guarantees Zero Overshoot & high robustness. Åström–Hägglund Relay Feedback safely finds Ku without pushing the plant to collapse.',
+        actionTab: 'factory'
+      },
+      {
+        id: 'm5',
+        slides: 'Slides 14–16',
+        title: '800 °C Furnace & Industrial Loop Rules',
+        ar: 'تطبيق فرن 800°C وقاعدة الـ Loops',
+        formula: 'Temp: PID | Flow: PI | Level: P/I',
+        desc: 'Furnaces need smooth PID to avoid 915 °C thermal overshoot. Noisy Flow loops use PI only (D=0) to prevent valve chattering. Always fine-tune on plant!',
+        actionTab: 'factory'
+      },
+      {
+        id: 'm6',
+        slides: 'Bonus + Board',
+        title: 'PID Tuning vs. Neural Networks (NN-PID)',
+        ar: 'الـ PID مقابل الشبكات العصبية',
+        formula: 'NN Supervisor → Online (Kp, Ki, Kd)',
+        desc: 'PID is a safe White-Box; Neural Networks are flexible Black-Boxes for nonlinear MIMO plants. Hybrid NN-PID combines mathematical safety with AI adaptability!',
+        actionTab: 'ai'
+      }
+    ];
+
+    function renderPresentationGrid() {
+      const grid = document.getElementById('presentationGrid');
+      grid.innerHTML = '';
+      presentationModules.forEach(m => {
+        const done = state.completedModules.has(m.id);
+        const card = document.createElement('div');
+        card.className = `glass-card rounded-2xl p-4 flex flex-col justify-between gap-3 transition hover:-translate-y-0.5 ${done ? 'border-emerald-300 bg-emerald-50/30' : ''}`;
+        card.innerHTML = `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800">${m.slides}</span>
+              ${done ? '<span class="text-xs font-bold text-emerald-600">✓ Claimed</span>' : '<span class="text-xs font-bold text-amber-600">+25 🪙</span>'}
+            </div>
+            <div>
+              <h3 class="font-extrabold text-base text-purple-950">${m.title}</h3>
+              <p class="rtl text-xs font-bold text-purple-600">${m.ar}</p>
+            </div>
+            <div class="px-3 py-1.5 rounded-lg bg-purple-50 border border-purple-100 font-mono text-xs font-bold text-purple-900 text-center">${m.formula}</div>
+            <p class="text-xs text-slate-600 leading-relaxed">${m.desc}</p>
+          </div>
+          <div class="flex items-center gap-2 pt-1">
+            <button data-claim="${m.id}" ${done ? 'disabled' : ''} class="flex-1 py-2 rounded-xl text-xs font-extrabold transition ${done ? 'bg-emerald-100 text-emerald-700 cursor-default' : 'bg-purple-700 hover:bg-purple-800 text-white shadow-sm'}">
+              ${done ? 'Understood ✓' : 'Mark Understood (+25 🪙)'}
+            </button>
+            <button data-open="${m.actionTab}" class="px-3 py-2 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs font-bold">Try Live →</button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      grid.querySelectorAll('[data-claim]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.claim;
+          if (!state.completedModules.has(id)) {
+            state.completedModules.add(id);
+            addCoins(25, 'Module Mastered');
+            renderPresentationGrid();
+          }
+        });
+      });
+      grid.querySelectorAll('[data-open]').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.open));
+      });
+    }
+
+    // =========================================================================
+    // 4. THREE.JS 3D SMART FACTORY ENGINE
+    // =========================================================================
+    let scene, camera, renderer;
+    let furnaceCoreMat, furnaceLight, beaconMat, fanGroup, valveWheel, liquidMesh, flowParticles;
+    let camTarget = new THREE.Vector3(0, 1.4, 0);
+    let camAngle = 0.65, camRadius = 9.5, camHeight = 5.2;
+    let isDragging = false, prevX = 0, prevY = 0;
+
+    function initThreeFactory() {
+      const container = document.getElementById('threeContainer');
+      if (!container || typeof THREE === 'undefined') return;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xf5f3ff);
+      scene.fog = new THREE.Fog(0xf5f3ff, 14, 28);
+
+      camera = new THREE.PerspectiveCamera(44, container.clientWidth / container.clientHeight, 0.1, 100);
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.shadowMap.enabled = true;
+      container.appendChild(renderer.domElement);
+
+      // Lights
+      const hemi = new THREE.HemisphereLight(0xffffff, 0xc4b5fd, 0.9);
+      scene.add(hemi);
+      const dir = new THREE.DirectionalLight(0xffffff, 0.9);
+      dir.position.set(7, 12, 8);
+      dir.castShadow = true;
+      scene.add(dir);
+
+      // Factory Floor Grid
+      const floorGeo = new THREE.PlaneGeometry(24, 24);
+      const floorMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      const grid = new THREE.GridHelper(20, 20, 0x7c3aed, 0xddd6fe);
+      grid.position.y = 0.01;
+      scene.add(grid);
+
+      // 1) 800 °C INDUSTRIAL METALLURGY FURNACE (Left-Center)
+      const furnaceGroup = new THREE.Group();
+      furnaceGroup.position.set(-2.3, 0, 0);
+
+      const baseMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(3.0, 0.4, 2.6),
+        new THREE.MeshStandardMaterial({ color: 0x4c1d95, roughness: 0.4, metalness: 0.3 })
+      );
+      baseMesh.position.y = 0.2;
+      furnaceGroup.add(baseMesh);
+
+      const bodyMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(2.6, 2.3, 2.2),
+        new THREE.MeshStandardMaterial({ color: 0xede9fe, roughness: 0.35, metalness: 0.2 })
+      );
+      bodyMesh.position.y = 1.55;
+      bodyMesh.castShadow = true;
+      furnaceGroup.add(bodyMesh);
+
+      // Glowing Thermal Core Window
+      furnaceCoreMat = new THREE.MeshStandardMaterial({
+        color: 0xf97316,
+        emissive: 0xf97316,
+        emissiveIntensity: 1.1,
+        roughness: 0.2
+      });
+      const windowMesh = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.1, 0.12), furnaceCoreMat);
+      windowMesh.position.set(0, 1.55, 1.12);
+      furnaceGroup.add(windowMesh);
+
+      furnaceLight = new THREE.PointLight(0xf97316, 1.4, 7);
+      furnaceLight.position.set(0, 1.6, 1.7);
+      furnaceGroup.add(furnaceLight);
+
+      // Chimney Stack
+      const stack = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.32, 0.38, 1.6, 20),
+        new THREE.MeshStandardMaterial({ color: 0x6d28d9, metalness: 0.4, roughness: 0.3 })
+      );
+      stack.position.set(-0.6, 3.4, -0.3);
+      furnaceGroup.add(stack);
+
+      // Status Beacon on top of Furnace
+      beaconMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 0.9 });
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.24, 20, 20), beaconMat);
+      beacon.position.set(0.7, 2.95, 0.5);
+      furnaceGroup.add(beacon);
+
+      // Cooling Fan Turbine on Side
+      fanGroup = new THREE.Group();
+      fanGroup.position.set(-1.38, 1.6, 0);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.15, 16), new THREE.MeshStandardMaterial({ color: 0x4c1d95 }));
+      hub.rotation.z = Math.PI / 2;
+      fanGroup.add(hub);
+      for (let i = 0; i < 4; i++) {
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.72, 0.18), new THREE.MeshStandardMaterial({ color: 0x9333ea }));
+        blade.rotation.x = (i * Math.PI) / 2;
+        fanGroup.add(blade);
+      }
+      furnaceGroup.add(fanGroup);
+      scene.add(furnaceGroup);
+
+      // 2) CONNECTING PIPE & CONTROL VALVE (Center)
+      const pipeMat = new THREE.MeshStandardMaterial({ color: 0x8b5cf6, metalness: 0.5, roughness: 0.25 });
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 4.0, 20), pipeMat);
+      pipe.rotation.z = Math.PI / 2;
+      pipe.position.set(0.3, 1.1, 0);
+      scene.add(pipe);
+
+      // Animated Flow Particles along Pipe
+      const pCount = 24;
+      const pGeo = new THREE.BufferGeometry();
+      const pPos = new Float32Array(pCount * 3);
+      for (let i = 0; i < pCount; i++) {
+        pPos[i * 3] = -1.5 + (i / pCount) * 3.8;
+        pPos[i * 3 + 1] = 1.1 + (Math.random() - 0.5) * 0.15;
+        pPos[i * 3 + 2] = 0.22;
+      }
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+      const pMat = new THREE.PointsMaterial({ color: 0x06b6d4, size: 0.14 });
+      flowParticles = new THREE.Points(pGeo, pMat);
+      scene.add(flowParticles);
+
+      // Control Valve + Spinning Handwheel
+      const valveStem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.7, 12), new THREE.MeshStandardMaterial({ color: 0x312e81 }));
+      valveStem.position.set(0.3, 1.5, 0);
+      scene.add(valveStem);
+
+      valveWheel = new THREE.Group();
+      valveWheel.position.set(0.3, 1.88, 0);
+      const wheelRing = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.06, 12, 24), new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.3 }));
+      wheelRing.rotation.x = Math.PI / 2;
+      valveWheel.add(wheelRing);
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.05, 0.06), new THREE.MeshStandardMaterial({ color: 0xe11d48 }));
+      valveWheel.add(spoke);
+      scene.add(valveWheel);
+
+      // 3) LIQUID LEVEL SURGE TANK (Right)
+      const tankGroup = new THREE.Group();
+      tankGroup.position.set(2.8, 0, 0);
+
+      const tankBase = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, 0.3, 28), new THREE.MeshStandardMaterial({ color: 0x4c1d95 }));
+      tankBase.position.y = 0.15;
+      tankGroup.add(tankBase);
+
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.32,
+        roughness: 0.1,
+        metalness: 0.05
+      });
+      const tankWall = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 2.7, 28, 1, true), glassMat);
+      tankWall.position.y = 1.65;
+      tankGroup.add(tankWall);
+
+      const tankTop = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.07, 12, 28), new THREE.MeshStandardMaterial({ color: 0x6d28d9 }));
+      tankTop.rotation.x = Math.PI / 2;
+      tankTop.position.y = 3.0;
+      tankGroup.add(tankTop);
+
+      // Live Rising/Falling Liquid Cylinder
+      const liquidGeo = new THREE.CylinderGeometry(0.96, 0.96, 2.5, 24);
+      const liquidMat = new THREE.MeshStandardMaterial({ color: 0x7c3aed, transparent: true, opacity: 0.78, roughness: 0.2 });
+      liquidMesh = new THREE.Mesh(liquidGeo, liquidMat);
+      liquidMesh.position.y = 1.55;
+      tankGroup.add(liquidMesh);
+
+      scene.add(tankGroup);
+
+      // Pointer Orbit Dragging
+      const dom = renderer.domElement;
+      dom.addEventListener('pointerdown', e => {
+        isDragging = true;
+        state.autoOrbit = false;
+        document.getElementById('toggleSpinBtn').textContent = 'Auto-Orbit: OFF';
+        prevX = e.clientX;
+        prevY = e.clientY;
+      });
+      window.addEventListener('pointerup', () => { isDragging = false; });
+      window.addEventListener('pointermove', e => {
+        if (!isDragging) return;
+        const dx = e.clientX - prevX;
+        const dy = e.clientY - prevY;
+        camAngle -= dx * 0.008;
+        camHeight = Math.max(1.8, Math.min(10.5, camHeight + dy * 0.03));
+        prevX = e.clientX;
+        prevY = e.clientY;
+      });
+
+      animateThree();
+    }
+
+    function resizeThree() {
+      const container = document.getElementById('threeContainer');
+      if (!container || !renderer || !camera) return;
+      const w = container.clientWidth || 600;
+      const h = container.clientHeight || 360;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+    window.addEventListener('resize', resizeThree);
+
+    function animateThree() {
+      requestAnimationFrame(animateThree);
+      if (!renderer || !scene || !camera) return;
+
+      if (state.autoOrbit) camAngle += 0.004;
+      camera.position.set(
+        camTarget.x + Math.sin(camAngle) * camRadius,
+        camHeight,
+        camTarget.z + Math.cos(camAngle) * camRadius
+      );
+      camera.lookAt(camTarget);
+
+      // Update 3D Visuals from Live PID State
+      const normPV = getNormalizedPV();
+      const normCO = Math.max(0, Math.min(1, state.co / 100));
+
+      // Furnace Core Glow Color
+      if (furnaceCoreMat) {
+        let col = 0x3b82f6;
+        if (normPV > 1.06) col = 0xef4444; // Danger red overshoot
+        else if (normPV > 0.72) col = 0xf59e0b; // Hot 800C gold-orange
+        else if (normPV > 0.35) col = 0xf97316;
+        if (state.activeTheme === 'theme-cyber') col = normPV > 1.06 ? 0xf43f5e : 0xc026d3;
+        if (state.activeTheme === 'theme-gold') col = normPV > 1.06 ? 0xef4444 : 0xeab308;
+        furnaceCoreMat.color.setHex(col);
+        furnaceCoreMat.emissive.setHex(col);
+        furnaceCoreMat.emissiveIntensity = 0.5 + normPV * 1.1;
+        if (furnaceLight) furnaceLight.color.setHex(col);
+      }
+
+      // Beacon Status
+      if (beaconMat) {
+        const errRatio = Math.abs(state.sp - state.pv) / Math.max(1, state.sp);
+        let bCol = 0x10b981;
+        if (normPV > 1.07) bCol = 0xef4444;
+        else if (errRatio > 0.04) bCol = 0xf59e0b;
+        beaconMat.color.setHex(bCol);
+        beaconMat.emissive.setHex(bCol);
+      }
+
+      // Fan & Valve Spin Speed
+      if (fanGroup) fanGroup.rotation.x += 0.04 + normCO * 0.28;
+      if (valveWheel) valveWheel.rotation.y += (normCO - 0.5) * 0.14;
+
+      // Liquid Tank Level
+      if (liquidMesh) {
+        const lvl = Math.max(0.08, Math.min(1.0, state.process === 'level' ? normPV : 0.25 + normCO * 0.65));
+        liquidMesh.scale.y = lvl;
+        liquidMesh.position.y = 0.32 + (2.5 * lvl) / 2;
+      }
+
+      // Pipe Flow Particles
+      if (flowParticles) {
+        const pos = flowParticles.geometry.attributes.position.array;
+        const speed = 0.015 + normCO * 0.08;
+        for (let i = 0; i < pos.length; i += 3) {
+          pos[i] += speed;
+          if (pos[i] > 2.3) pos[i] = -1.5;
+        }
+        flowParticles.geometry.attributes.position.needsUpdate = true;
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // Camera Presets
+    document.querySelectorAll('.cam-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const c = btn.dataset.cam;
+        state.autoOrbit = false;
+        document.getElementById('toggleSpinBtn').textContent = 'Auto-Orbit: OFF';
+        if (c === 'overview') { camTarget.set(0, 1.4, 0); camRadius = 9.5; camHeight = 5.2; camAngle = 0.65; }
+        if (c === 'furnace') { camTarget.set(-2.3, 1.6, 0); camRadius = 5.2; camHeight = 3.0; camAngle = 0.35; }
+        if (c === 'tank') { camTarget.set(2.2, 1.5, 0); camRadius = 5.5; camHeight = 3.2; camAngle = -0.35; }
+      });
+    });
+
+    document.getElementById('toggleSpinBtn').addEventListener('click', () => {
+      state.autoOrbit = !state.autoOrbit;
+      document.getElementById('toggleSpinBtn').textContent = `Auto-Orbit: ${state.autoOrbit ? 'ON' : 'OFF'}`;
+    });
+
+    // =========================================================================
+    // 5. LIVE PID PHYSICS ENGINE & TELEMETRY CHART
+    // =========================================================================
+    const processConfigs = {
+      furnace: { name: '800 °C Furnace', unit: '°C', min: 100, max: 1000, sp: 800, tau: 3.4, gain: 9.2, baseNoise: 0.6 },
+      flow:    { name: 'Flow Pipe', unit: 'L/min', min: 0, max: 200, sp: 120, tau: 0.9, gain: 2.1, baseNoise: 3.8 },
+      level:   { name: 'Surge Tank', unit: '%', min: 0, max: 100, sp: 65, tau: 2.6, gain: 1.15, baseNoise: 0.5 }
+    };
+
+    function getNormalizedPV() {
+      const cfg = processConfigs[state.process];
+      return Math.max(0, (state.pv - cfg.min) / Math.max(1, state.sp - cfg.min));
+    }
+
+    let telemetryChart;
+    const histLabels = [], histSP = [], histPV = [], histCO = [];
+
+    function initTelemetryChart() {
+      const ctx = document.getElementById('telemetryChart').getContext('2d');
+      telemetryChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: histLabels,
+          datasets: [
+            { label: 'Setpoint (SP)', data: histSP, borderColor: '#6366f1', borderDash: [6, 4], borderWidth: 2, pointRadius: 0, tension: 0.1 },
+            { label: 'Process Variable (PV)', data: histPV, borderColor: '#7c3aed', backgroundColor: 'rgba(124,58,237,0.10)', fill: true, borderWidth: 2.8, pointRadius: 0, tension: 0.25 },
+            { label: 'Control Output (CO %)', data: histCO, borderColor: '#ec4899', borderWidth: 1.5, pointRadius: 0, tension: 0.2, yAxisID: 'y1' }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11, weight: 'bold' } } } },
+          scales: {
+            x: { display: false },
+            y: { title: { display: true, text: 'PV / SP' }, grid: { color: '#f3e8ff' } },
+            y1: { position: 'right', min: 0, max: 100, grid: { drawOnChartArea: false }, title: { display: true, text: 'CO %' } }
+          }
+        }
+      });
+    }
+
+    function resetFactorySim() {
+      const cfg = processConfigs[state.process];
+      state.pv = cfg.min + (cfg.sp - cfg.min) * 0.15;
+      state.integral = 0;
+      state.prevErr = state.sp - state.pv;
+      state.maxPV = state.pv;
+      state.disturbance = 0;
+      histLabels.length = 0; histSP.length = 0; histPV.length = 0; histCO.length = 0;
+    }
+
+    function stepFactoryPhysics() {
+      const cfg = processConfigs[state.process];
+      const dt = 0.14;
+      const noiseAmp = state.noiseOn ? cfg.baseNoise * 3.2 : cfg.baseNoise * 0.25;
+      const measuredPV = state.pv + (Math.random() - 0.5) * noiseAmp;
+      const err = (state.sp - measuredPV) / Math.max(1, cfg.max - cfg.min) * 100;
+
+      // NN-PID Online Supervisor auto-adapts gains smoothly
+      if (state.nnMode) {
+        const absE = Math.abs(err);
+        state.kp = Number((1.6 + Math.min(2.4, absE * 0.04)).toFixed(2));
+        state.ki = Number((0.45 + (absE < 8 ? 0.35 : 0.1)).toFixed(2));
+        state.kd = state.process === 'flow' ? 0 : Number((0.4 + Math.min(0.6, absE * 0.015)).toFixed(2));
+        syncSliderUI();
+      }
+
+      let u = 50;
+      if (state.relayMode) {
+        // Åström–Hägglund Relay Feedback (±d square wave)
+        u = err >= 0 ? 78 : 22;
+      } else {
+        state.integral = Math.max(-180, Math.min(180, state.integral + err * dt));
+        const deriv = (err - state.prevErr) / dt;
+        state.prevErr = err;
+        u = state.kp * err + state.ki * state.integral + state.kd * deriv;
+      }
+      state.co = Math.max(0, Math.min(100, u));
+
+      // First-order plant dynamics with decay disturbance
+      const targetPV = cfg.min + state.co * cfg.gain + state.disturbance;
+      state.pv += ((targetPV - state.pv) / cfg.tau) * dt;
+      state.pv = Math.max(cfg.min, Math.min(cfg.max * 1.18, state.pv));
+      state.disturbance *= 0.965;
+      if (state.pv > state.maxPV) state.maxPV = state.pv;
+
+      // Update Telemetry Chart
+      state.simTick++;
+      histLabels.push(state.simTick);
+      histSP.push(state.sp);
+      histPV.push(Number(state.pv.toFixed(1)));
+      histCO.push(Number(state.co.toFixed(1)));
+      if (histLabels.length > 75) {
+        histLabels.shift(); histSP.shift(); histPV.shift(); histCO.shift();
+      }
+      if (telemetryChart) telemetryChart.update('none');
+
+      // Update HUD Readouts
+      document.getElementById('hudPV').textContent = `${state.pv.toFixed(1)} ${cfg.unit}`;
+      document.getElementById('hudSP').textContent = `${state.sp.toFixed(0)} ${cfg.unit}`;
+      document.getElementById('hudCO').textContent = `${state.co.toFixed(1)} %`;
+
+      const os = Math.max(0, ((state.maxPV - state.sp) / Math.max(1, state.sp - cfg.min)) * 100);
+      const curErr = Math.abs(state.sp - state.pv);
+      document.getElementById('kpiOS').textContent = `${os.toFixed(1)}%`;
+      document.getElementById('kpiErr').textContent = `${curErr.toFixed(1)} ${cfg.unit}`;
+
+      const wearEl = document.getElementById('kpiWear');
+      if (state.noiseOn && state.kd > 0.25) {
+        wearEl.textContent = 'HIGH (Chattering!)';
+        wearEl.className = 'text-rose-600';
+      } else if (state.relayMode) {
+        wearEl.textContent = 'Relay Cycling';
+        wearEl.className = 'text-indigo-600';
+      } else {
+        wearEl.textContent = 'Low (Healthy)';
+        wearEl.className = 'text-emerald-600';
+      }
+
+      // Status Pill
+      const dot = document.getElementById('factoryStatusDot');
+      const txt = document.getElementById('factoryStatusText');
+      if (os > 12 && state.pv > state.sp * 1.05) {
+        dot.className = 'w-3 h-3 rounded-full bg-rose-500 inline-block animate-ping';
+        txt.textContent = '⚠️ THERMAL / PROCESS OVERSHOOT ALARM!';
+      } else if (curErr <= (cfg.max - cfg.min) * 0.025) {
+        dot.className = 'w-3 h-3 rounded-full bg-emerald-500 inline-block';
+        txt.textContent = '✅ SYSTEM LOCKED ON SETPOINT';
+      } else {
+        dot.className = 'w-3 h-3 rounded-full bg-amber-400 inline-block';
+        txt.textContent = '⚙️ TRANSIENT RESPONSE — CONVERGING...';
+      }
+    }
+
+    function syncSliderUI() {
+      const cfg = processConfigs[state.process];
+      document.getElementById('sliderSP').value = state.sp;
+      document.getElementById('sliderKp').value = state.kp;
+      document.getElementById('sliderKi').value = state.ki;
+      document.getElementById('sliderKd').value = state.kd;
+      document.getElementById('valSP').textContent = `${state.sp} ${cfg.unit}`;
+      document.getElementById('valKp').textContent = state.kp.toFixed(2);
+      document.getElementById('valKi').textContent = state.ki.toFixed(2);
+      document.getElementById('valKd').textContent = state.kd.toFixed(2);
+      document.getElementById('hudMode').textContent = state.modeLabel;
+    }
+
+    // Bind Factory Controls
+    document.querySelectorAll('.proc-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.process = btn.dataset.process;
+        const cfg = processConfigs[state.process];
+        const spSlider = document.getElementById('sliderSP');
+        spSlider.min = cfg.min + 10;
+        spSlider.max = cfg.max;
+        state.sp = cfg.sp;
+        state.relayMode = false;
+        state.nnMode = false;
+        state.noiseOn = state.process === 'flow';
+        document.getElementById('noiseState').textContent = state.noiseOn ? 'ON' : 'OFF';
+        if (state.process === 'flow') { state.kp = 1.1; state.ki = 0.85; state.kd = 0.0; state.modeLabel = 'PI Flow Control (D=0)'; }
+        else if (state.process === 'level') { state.kp = 1.4; state.ki = 0.25; state.kd = 0.0; state.modeLabel = 'Gentle PI Level Control'; }
+        else { state.kp = 1.8; state.ki = 0.45; state.kd = 0.35; state.modeLabel = 'Well-Tuned PID'; }
+        document.querySelectorAll('.proc-btn').forEach(b => {
+          const active = b.dataset.process === state.process;
+          b.className = `proc-btn px-3 py-1.5 rounded-lg text-xs font-bold ${active ? 'bg-purple-700 text-white shadow-sm' : 'text-purple-900 hover:bg-white/70'}`;
+        });
+        syncSliderUI();
+        resetFactorySim();
+        playTone(620, 0.07);
+      });
+    });
+
+    const presetDescriptions = {
+      ponly:  { kp: 2.2, ki: 0.0,  kd: 0.0,  label: 'P-Only (Steady-State Offset)', text: 'P-Only Control: Notice the permanent Steady-State Offset! Without Ki, the plant stops short of Setpoint.' },
+      zn:     { kp: 5.8, ki: 2.1,  kd: 0.65, label: 'Ziegler–Nichols (Aggressive)', text: 'Ziegler–Nichols (1942): Fast quarter-decay response, but causes strong Overshoot (thermal risk on furnaces!).' },
+      cc:     { kp: 4.1, ki: 1.35, kd: 0.55, label: 'Cohen–Coon (Dead-Time)', text: 'Cohen–Coon (1953): Accounts for Td/τ ratio — strong disturbance rejection for dead-time-dominant plants.' },
+      lambda: { kp: 1.7, ki: 0.50, kd: 0.30, label: 'Lambda (λ) Smooth', text: 'Lambda (λ) Tuning: Guaranteed Zero Overshoot and high robustness! Preferred in pharma & thermal plants.' },
+      relay:  { kp: 1.8, ki: 0.45, kd: 0.35, label: 'Relay Feedback Autotune', text: 'Åström–Hägglund Relay Feedback: Safe ±d square-wave limit cycle measures Ku = 4d/(πa) automatically!' },
+      nnpid:  { kp: 2.0, ki: 0.60, kd: 0.40, label: '🤖 NN-PID AI Adaptive', text: 'Hybrid NN-PID Supervisor: Neural Network dynamically tunes Kp, Ki, Kd online to reject disturbances with zero overshoot!' }
+    };
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.preset;
+        const p = presetDescriptions[key];
+        state.relayMode = key === 'relay';
+        state.nnMode = key === 'nnpid';
+        state.kp = p.kp;
+        state.ki = p.ki;
+        state.kd = state.process === 'flow' && key !== 'zn' ? 0 : p.kd;
+        state.modeLabel = p.label;
+        document.getElementById('methodInsight').innerHTML = `<strong>${p.label}:</strong> ${p.text}`;
+        syncSliderUI();
+        resetFactorySim();
+        playTone(720, 0.08);
+      });
+    });
+
+    ['sliderSP', 'sliderKp', 'sliderKi', 'sliderKd'].forEach(id => {
+      document.getElementById(id).addEventListener('input', e => {
+        const val = Number(e.target.value);
+        state.relayMode = false;
+        state.nnMode = false;
+        state.modeLabel = 'Manual Custom Tuning';
+        if (id === 'sliderSP') { state.sp = val; state.maxPV = state.pv; }
+        if (id === 'sliderKp') state.kp = val;
+        if (id === 'sliderKi') state.ki = val;
+        if (id === 'sliderKd') state.kd = val;
+        syncSliderUI();
+      });
+    });
+
+    document.getElementById('resetSimBtn').addEventListener('click', () => { resetFactorySim(); playTone(500, 0.06); });
+    document.getElementById('disturbBtn').addEventListener('click', () => {
+      const cfg = processConfigs[state.process];
+      state.disturbance = -(cfg.max - cfg.min) * 0.28;
+      showToast('⚡ Load Disturbance Injected! Watch how PID rejects it.', 'warn');
+      playTone(300, 0.14, 'sawtooth', 0.07);
+    });
+    document.getElementById('noiseBtn').addEventListener('click', () => {
+      state.noiseOn = !state.noiseOn;
+      document.getElementById('noiseState').textContent = state.noiseOn ? 'ON' : 'OFF';
+      playTone(460, 0.06);
+    });
+
+    // =========================================================================
+    // 6. TUNING ARENA GAME (4 PLAYABLE MISSIONS)
+    // =========================================================================
+    const missions = [
+      {
+        id: 0,
+        badge: 'MISSION 1 · THERMAL',
+        title: 'Tame the 800 °C Metallurgy Furnace',
+        reward: 150,
+        desc: 'Bring the furnace from 100 °C to 800 °C smoothly. High Kp causes dangerous 915 °C overshoot; zero Ki leaves a permanent steady-state offset!',
+        criteria: ['Overshoot ≤ 5%', 'Final Error ≤ 8 °C', 'Settle smoothly'],
+        hint: 'Try Kp around 1.8–2.6, Ki around 0.55–0.90, and Kd around 0.35–0.70 (like Lambda/Well-Tuned PID).',
+        plant: { sp: 800, start: 100, tau: 3.2, gain: 9.0, noise: 0 },
+        check: (res) => res.os <= 5.5 && res.finalErr <= 8.5
+      },
+      {
+        id: 1,
+        badge: 'MISSION 2 · FLOW LOOP',
+        title: 'Noisy Centrifugal Pump Flow Pipe',
+        reward: 150,
+        desc: 'This flowmeter has heavy turbulent noise! Tune the loop to hit 120 L/min without causing Valve Chattering (Derivative noise amplification).',
+        criteria: ['Kd MUST be 0 (PI Only)', 'Final Error ≤ 3 L/min', 'Overshoot ≤ 8%'],
+        hint: 'Industrial Flow Rule: Set Kd = 0.00! Then tune Kp around 1.2–2.0 and Ki around 0.8–1.4.',
+        plant: { sp: 120, start: 20, tau: 1.1, gain: 2.0, noise: 4.5 },
+        check: (res, kp, ki, kd) => kd === 0 && res.finalErr <= 3.5 && res.os <= 8.5
+      },
+      {
+        id: 2,
+        badge: 'MISSION 3 · LAMBDA (λ)',
+        title: 'Zero-Overshoot Pharma Bioreactor',
+        reward: 200,
+        desc: 'A sensitive pharmaceutical reactor at 37 °C — even 1% overshoot destroys the batch! Apply conservative Lambda tuning for strictly minimal overshoot.',
+        criteria: ['Overshoot ≤ 1.0%', 'Final Error ≤ 0.6 °C', 'Zero Ringing'],
+        hint: 'Use gentle Lambda settings: moderate Kp (1.2–1.9), steady Ki (0.40–0.65), and gentle Kd (0.30–0.65).',
+        plant: { sp: 37, start: 20, tau: 2.8, gain: 0.45, noise: 0 },
+        check: (res) => res.os <= 1.2 && res.finalErr <= 0.7
+      },
+      {
+        id: 3,
+        badge: 'MISSION 4 · BOSS LEVEL',
+        title: 'High-Speed Disturbance Rejection (CNC Servo)',
+        reward: 250,
+        desc: 'A heavy cutting load hits the CNC servo halfway through! Tune a strong, crisp PID that reaches 100° fast and recovers cleanly from the mid-run load shock.',
+        criteria: ['Overshoot ≤ 7%', 'Final Error ≤ 2.0°', 'Fast Recovery'],
+        hint: 'Combine strong Kp (2.8–4.0), solid Ki (1.0–1.6) to crush the load shock, and Kd (0.5–1.0) to damp overshoot!',
+        plant: { sp: 100, start: 0, tau: 1.8, gain: 1.35, noise: 0, shockAt: 42 },
+        check: (res) => res.os <= 7.5 && res.finalErr <= 2.2
+      }
+    ];
+
+    let missionChart;
+    function initMissionChart() {
+      const ctx = document.getElementById('missionChart').getContext('2d');
+      missionChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [
+            { label: 'Target Setpoint', data: [], borderColor: '#6366f1', borderDash: [6, 4], borderWidth: 2, pointRadius: 0 },
+            { label: 'Your PID Response', data: [], borderColor: '#7c3aed', backgroundColor: 'rgba(124,58,237,0.12)', fill: true, borderWidth: 2.6, pointRadius: 0, tension: 0.25 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 350 },
+          plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11, weight: 'bold' } } } },
+          scales: { x: { display: false }, y: { grid: { color: '#f3e8ff' } } }
+        }
+      });
+    }
+
+    function simulateMission(m, kp, ki, kd) {
+      const p = m.plant;
+      const dt = 0.16;
+      let pv = p.start, integ = 0, prevErr = p.sp - pv, maxPV = p.start;
+      const labels = [], spArr = [], pvArr = [];
+      for (let i = 0; i < 80; i++) {
+        const shock = (p.shockAt && i >= p.shockAt && i < p.shockAt + 12) ? -(p.sp - p.start) * 0.25 : 0;
+        const meas = pv + (p.noise ? (Math.sin(i * 2.7) * p.noise * 0.5) : 0);
+        const err = ((p.sp - meas) / Math.max(1, p.sp - p.start)) * 100;
+        integ = Math.max(-180, Math.min(180, integ + err * dt));
+        const deriv = (err - prevErr) / dt;
+        prevErr = err;
+        const u = Math.max(0, Math.min(100, kp * err + ki * integ + kd * deriv));
+        const target = p.start + u * p.gain + shock;
+        pv += ((target - pv) / p.tau) * dt;
+        if (pv > maxPV) maxPV = pv;
+        labels.push(i);
+        spArr.push(p.sp);
+        pvArr.push(Number(pv.toFixed(2)));
+      }
+      const os = Math.max(0, ((maxPV - p.sp) / Math.max(1, p.sp - p.start)) * 100);
+      const finalErr = Math.abs(p.sp - pv);
+      return { labels, spArr, pvArr, os, finalErr };
+    }
+
+    function renderMissionList() {
+      const list = document.getElementById('missionList');
+      list.innerHTML = '';
+      missions.forEach(m => {
+        const active = m.id === state.activeMissionId;
+        const done = state.completedMissions.has(m.id);
+        const btn = document.createElement('button');
+        btn.className = `w-full text-left p-4 rounded-2xl border transition ${active ? 'bg-purple-700 text-white border-purple-700 shadow-lg' : 'glass-card hover:border-purple-400 text-purple-950'}`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-extrabold uppercase ${active ? 'text-purple-200' : 'text-purple-600'}">${m.badge}</span>
+            <span class="text-xs font-extrabold ${done ? (active ? 'text-emerald-300' : 'text-emerald-600') : (active ? 'text-amber-300' : 'text-amber-600')}">${done ? '⭐⭐⭐ Cleared' : `+${m.reward} 🪙`}</span>
+          </div>
+          <div class="font-extrabold text-sm">${m.title}</div>
+        `;
+        btn.addEventListener('click', () => selectMission(m.id));
+        list.appendChild(btn);
+      });
+    }
+
+    function selectMission(id) {
+      state.activeMissionId = id;
+      const m = missions[id];
+      document.getElementById('mBadge').textContent = m.badge;
+      document.getElementById('mTitle').textContent = m.title;
+      document.getElementById('mReward').textContent = `+${m.reward} 🪙`;
+      document.getElementById('mDesc').textContent = m.desc;
+      document.getElementById('mCriteria').innerHTML = m.criteria.map(c =>
+        `<span class="px-2.5 py-1 rounded-lg bg-purple-100 text-purple-900 text-xs font-bold">🎯 ${c}</span>`
+      ).join('');
+      document.getElementById('mFeedback').classList.add('hidden');
+      renderMissionList();
+      previewMissionCurve();
+    }
+
+    function previewMissionCurve() {
+      const m = missions[state.activeMissionId];
+      const kp = Number(document.getElementById('mKp').value);
+      const ki = Number(document.getElementById('mKi').value);
+      const kd = Number(document.getElementById('mKd').value);
+      document.getElementById('mValKp').textContent = kp.toFixed(2);
+      document.getElementById('mValKi').textContent = ki.toFixed(2);
+      document.getElementById('mValKd').textContent = kd.toFixed(2);
+      const res = simulateMission(m, kp, ki, kd);
+      if (missionChart) {
+        missionChart.data.labels = res.labels;
+        missionChart.data.datasets[0].data = res.spArr;
+        missionChart.data.datasets[1].data = res.pvArr;
+        missionChart.update();
+      }
+      document.getElementById('mMetrics').textContent = `Overshoot: ${res.os.toFixed(1)}% · Final Error: ${res.finalErr.toFixed(2)}`;
+      return res;
+    }
+
+    ['mKp', 'mKi', 'mKd'].forEach(id => {
+      document.getElementById(id).addEventListener('input', previewMissionCurve);
+    });
+
+    document.getElementById('hintMissionBtn').addEventListener('click', () => {
+      const m = missions[state.activeMissionId];
+      showToast(`💡 ${m.hint}`, 'purple');
+    });
+
+    document.getElementById('evalMissionBtn').addEventListener('click', () => {
+      const m = missions[state.activeMissionId];
+      const kp = Number(document.getElementById('mKp').value);
+      const ki = Number(document.getElementById('mKi').value);
+      const kd = Number(document.getElementById('mKd').value);
+      const res = previewMissionCurve();
+      const fb = document.getElementById('mFeedback');
+      fb.classList.remove('hidden');
+
+      if (m.check(res, kp, ki, kd)) {
+        fb.className = 'p-3.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs sm:text-sm font-bold';
+        fb.innerHTML = `🎉 <strong>MISSION PASSED! ⭐⭐⭐</strong> Excellent tuning! Overshoot = ${res.os.toFixed(1)}%, Final Error = ${res.finalErr.toFixed(2)}.`;
+        if (!state.completedMissions.has(m.id)) {
+          state.completedMissions.add(m.id);
+          addCoins(m.reward, `${m.title} Cleared!`);
+        }
+        playWinFanfare();
+        renderMissionList();
+        updateHUD();
+      } else {
+        playTone(220, 0.18, 'sawtooth', 0.08);
+        fb.className = 'p-3.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-xs sm:text-sm font-bold';
+        let tip = 'Adjust Kp, Ki, Kd to meet all target criteria.';
+        if (m.id === 1 && kd > 0) tip = 'Remember: Noisy Flow loops require Kd = 0 (PI only) to stop valve chattering!';
+        else if (res.os > 5) tip = 'Too much Overshoot! Lower Kp/Ki or add gentle Kd damping.';
+        else if (res.finalErr > 5) tip = 'Steady-State Offset detected! Increase Ki to eliminate residual error.';
+        fb.innerHTML = `❌ <strong>Not Yet Locked In:</strong> ${tip}`;
+      }
+    });
+
+    // =========================================================================
+    // 7. CLASSROOM QUIZ BATTLE
+    // =========================================================================
+    const quizQuestions = [
+      {
+        q: 'Approximately what percentage of industrial control loops still rely on PID/PI controllers worldwide?',
+        ar: 'تقريباً كام في المية من حلقات التحكم في المصانع لسه شغالة بـ PID أو PI؟',
+        opts: ['About 35%', 'Over 95%', 'Around 60%', 'Less than 20%'],
+        ans: 1,
+        exp: 'Over 95% of industrial process control loops use PID/PI (Åström & Hägglund, ISA).'
+      },
+      {
+        q: 'Which PID term accumulates past errors to completely eliminate Steady-State Offset?',
+        ar: 'أي حد في معادلة الـ PID بيجمّع الأخطاء القديمة عشان يصفّر الـ Steady-State Offset؟',
+        opts: ['Proportional (Kp)', 'Integral (Ki)', 'Derivative (Kd)', 'Dead Time (Td)'],
+        ans: 1,
+        exp: 'The Integral term (Ki ∫ e dt) sums past error until steady-state offset reaches zero.'
+      },
+      {
+        q: 'Why do industrial Flow Control loops normally use PI-only (Kd = 0)?',
+        ar: 'ليه حلقات التحكم في التدفق (Flow Loops) بنستخدم فيها PI بس ونصفّر الـ D؟',
+        opts: ['Flow is too slow', 'D amplifies high-frequency sensor noise & causes valve chattering', 'PI is cheaper to buy', 'Flow has huge dead time'],
+        ans: 1,
+        exp: 'Flow signals are fast and noisy; derivative action amplifies noise and destroys control valves.'
+      },
+      {
+        q: 'In an FOPDT Open-Loop Step Test, which method is specifically better when Dead Time ratio (Td/τ) is large?',
+        ar: 'في اختبار FOPDT المفتوح، أي طريقة أفضل لما نسبة زمن التأخير (Td/τ) تكون كبيرة؟',
+        opts: ['Ziegler–Nichols', 'Cohen–Coon', 'P-Only Control', 'Manual Guess'],
+        ans: 1,
+        exp: 'Cohen–Coon (1953) explicitly accounts for the Td/τ ratio, outperforming Z–N on dead-time-dominant plants.'
+      },
+      {
+        q: 'What is the signature engineering advantage of Lambda (λ) Tuning?',
+        ar: 'إيه الميزة الهندسية الأشهر لطريقة Lambda (λ) Tuning؟',
+        opts: ['Maximum aggressive oscillation', 'Guaranteed Zero Overshoot & high robustness', 'No sensors needed', 'Works only on robots'],
+        ans: 1,
+        exp: 'Lambda tuning lets you pick closed-loop speed λ with zero overshoot and strong stability.'
+      },
+      {
+        q: 'In Åström–Hägglund Relay Feedback Autotuning, how is the ultimate gain Ku calculated?',
+        ar: 'في طريقة Relay Feedback بتاعة أوستروم وهاجلوند، إزاي بنحسب الكسب الحرج Ku؟',
+        opts: ['Ku = a / d', 'Ku = 4d / (π · a)', 'Ku = Kp · Td', 'Ku = 0.6 · τ'],
+        ans: 1,
+        exp: 'Using the describing function of a ±d square wave producing amplitude a: Ku = 4d / (π·a).'
+      },
+      {
+        q: 'Why do factories NOT replace all PID controllers with pure Black-Box Neural Networks?',
+        ar: 'ليه المصانع ما رمتش الـ PID وحطت مكانه شبكات عصبية (Neural Networks) بس؟',
+        opts: ['NN cannot handle nonlinearity', 'Black-Box NN lacks mathematical stability proof on unseen states', 'PID needs GPUs', 'NN is too slow for ovens'],
+        ans: 1,
+        exp: 'PID is a mathematically provable White-Box; pure Black-Box NNs carry safety risks on Out-of-Distribution states.'
+      },
+      {
+        q: 'What is the modern State-of-the-Art hybrid architecture combining PID and AI?',
+        ar: 'إيه الحل الهجين الأذكى اللي بيجمع بين أمان الـ PID وذكاء الـ AI؟',
+        opts: ['Open-Loop NN', 'Neural-Network Adaptive PID (NN-PID Supervisor)', 'P-Only + Random Forest', 'Manual Relay Only'],
+        ans: 1,
+        exp: 'NN-PID keeps PID on the safe low-level loop while a Neural Network adapts Kp, Ki, Kd online!'
+      }
+    ];
+
+    function renderQuiz() {
+      const q = quizQuestions[state.quizIdx];
+      state.quizAnswered = false;
+      document.getElementById('quizCounter').textContent = `Q ${state.quizIdx + 1} / ${quizQuestions.length}`;
+      document.getElementById('quizStreak').textContent = `🔥 Streak: ${state.quizStreak}`;
+      document.getElementById('quizBar').style.width = `${((state.quizIdx + 1) / quizQuestions.length) * 100}%`;
+      document.getElementById('quizQ').textContent = q.q;
+      document.getElementById('quizQAr').textContent = q.ar;
+      document.getElementById('quizExplain').classList.add('hidden');
+      document.getElementById('nextQuizBtn').classList.add('hidden');
+
+      const optsDiv = document.getElementById('quizOptions');
+      optsDiv.innerHTML = '';
+      q.opts.forEach((opt, idx) => {
+        const b = document.createElement('button');
+        b.className = 'p-3.5 rounded-xl border-2 border-purple-100 bg-white hover:border-purple-400 hover:bg-purple-50 text-left text-xs sm:text-sm font-bold text-purple-950 transition';
+        b.textContent = `${String.fromCharCode(65 + idx)}. ${opt}`;
+        b.addEventListener('click', () => handleQuizAnswer(idx, b));
+        optsDiv.appendChild(b);
+      });
+    }
+
+    function handleQuizAnswer(idx, clickedBtn) {
+      if (state.quizAnswered) return;
+      state.quizAnswered = true;
+      const q = quizQuestions[state.quizIdx];
+      const allBtns = document.querySelectorAll('#quizOptions button');
+      allBtns.forEach((b, i) => {
+        b.disabled = true;
+        if (i === q.ans) b.className = 'p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-left text-xs sm:text-sm font-extrabold text-emerald-900';
+      });
+      if (idx === q.ans) {
+        state.quizScore++;
+        state.quizStreak++;
+        const bonus = state.quizStreak >= 2 ? 20 : 0;
+        addCoins(50 + bonus, bonus ? `Correct + Streak Bonus!` : 'Correct Answer!');
+      } else {
+        state.quizStreak = 0;
+        clickedBtn.className = 'p-3.5 rounded-xl border-2 border-rose-500 bg-rose-50 text-left text-xs sm:text-sm font-extrabold text-rose-900';
+        playTone(210, 0.16, 'sawtooth', 0.08);
+      }
+      document.getElementById('quizStreak').textContent = `🔥 Streak: ${state.quizStreak}`;
+      const exp = document.getElementById('quizExplain');
+      exp.innerHTML = `<strong>Engineering Note:</strong> ${q.exp}`;
+      exp.classList.remove('hidden');
+      const nextBtn = document.getElementById('nextQuizBtn');
+      nextBtn.textContent = state.quizIdx === quizQuestions.length - 1 ? 'See Final Score 🏆' : 'Next Question →';
+      nextBtn.classList.remove('hidden');
+    }
+
+    document.getElementById('nextQuizBtn').addEventListener('click', () => {
+      if (state.quizIdx < quizQuestions.length - 1) {
+        state.quizIdx++;
+        renderQuiz();
+      } else {
+        document.getElementById('quizCard').classList.add('hidden');
+        document.getElementById('quizResult').classList.remove('hidden');
+        document.getElementById('quizScoreText').textContent = `You scored ${state.quizScore} / ${quizQuestions.length} and now hold ${state.coins} Coins!`;
+        playWinFanfare();
+      }
+    });
+
+    document.getElementById('restartQuizBtn').addEventListener('click', () => {
+      state.quizIdx = 0;
+      state.quizScore = 0;
+      state.quizStreak = 0;
+      document.getElementById('quizResult').classList.add('hidden');
+      document.getElementById('quizCard').classList.remove('hidden');
+      renderQuiz();
+    });
+
+    // =========================================================================
+    // 8. COIN SHOP & 3D FACTORY UPGRADES
+    // =========================================================================
+    const shopItems = [
+      { id: 'theme-royal', name: 'Royal White & Violet', desc: 'Signature ERU clean white & royal purple 3D plant.', cost: 0, icon: '💜' },
+      { id: 'theme-cyber', name: 'Neon Cyber-Purple Core', desc: 'Transforms the 3D furnace core into vivid neon magenta-violet!', cost: 150, icon: '⚡' },
+      { id: 'theme-gold',  name: 'Golden Executive Furnace', desc: 'Prestige 24K gold thermal glow for Tuning Masters.', cost: 250, icon: '👑' },
+      { id: 'badge-prof',  name: 'Professor Mode Badge', desc: 'Celebrate completing the lecture with a confetti salute!', cost: 120, icon: '🎓' }
+    ];
+
+    function renderShop() {
+      const grid = document.getElementById('shopGrid');
+      grid.innerHTML = '';
+      shopItems.forEach(item => {
+        const owned = state.unlockedItems.has(item.id);
+        const equipped = state.activeTheme === item.id;
+        const card = document.createElement('div');
+        card.className = `glass-card rounded-2xl p-4 flex flex-col justify-between gap-3 ${equipped ? 'ring-2 ring-purple-600' : ''}`;
+        card.innerHTML = `
+          <div>
+            <div class="text-3xl mb-2">${item.icon}</div>
+            <h3 class="font-extrabold text-sm text-purple-950">${item.name}</h3>
+            <p class="text-xs text-slate-600 mt-1">${item.desc}</p>
+          </div>
+          <button data-shop="${item.id}" class="w-full py-2 rounded-xl text-xs font-extrabold transition ${
+            equipped ? 'bg-emerald-100 text-emerald-700' :
+            owned ? 'bg-purple-100 hover:bg-purple-200 text-purple-900' :
+            'bg-purple-700 hover:bg-purple-800 text-white'
+          }">
+            ${equipped ? 'Equipped ✓' : owned ? (item.id === 'badge-prof' ? 'Trigger Salute 🎉' : 'Equip in 3D Factory') : `Unlock for ${item.cost} 🪙`}
+          </button>
+        `;
+        grid.appendChild(card);
+      });
+
+      grid.querySelectorAll('[data-shop]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = shopItems.find(x => x.id === btn.dataset.shop);
+          if (!item) return;
+          if (state.unlockedItems.has(item.id)) {
+            if (item.id === 'badge-prof') {
+              playWinFanfare();
+              showToast('🎓 Professor Mode Activated! Great Lecture!', 'success');
+            } else {
+              state.activeTheme = item.id;
+              showToast(`Equipped ${item.name} in 3D Factory!`, 'purple');
+              renderShop();
+            }
+          } else {
+            if (state.coins >= item.cost) {
+              state.coins -= item.cost;
+              state.unlockedItems.add(item.id);
+              if (item.id !== 'badge-prof') state.activeTheme = item.id;
+              try { localStorage.setItem('pid_quest_coins', String(state.coins)); } catch (e) {}
+              updateHUD();
+              playWinFanfare();
+              showToast(`Unlocked ${item.name}!`, 'success');
+              renderShop();
+            } else {
+              playTone(200, 0.15, 'sawtooth', 0.08);
+              showToast(`Need ${item.cost - state.coins} more Coins! Play Missions or Quiz.`, 'warn');
+            }
+          }
+        });
+      });
+    }
+
+    document.getElementById('tryNNBtn').addEventListener('click', () => {
+      switchTab('factory');
+      const nnBtn = document.querySelector('[data-preset="nnpid"]');
+      if (nnBtn) nnBtn.click();
+    });
+
+    // =========================================================================
+    // 9. BOOTSTRAP ON WINDOW LOAD
+    // =========================================================================
+    window.addEventListener('load', () => {
+      if (window.lucide) lucide.createIcons();
+      renderPresentationGrid();
+      initThreeFactory();
+      initTelemetryChart();
+      resetFactorySim();
+      syncSliderUI();
+      initMissionChart();
+      selectMission(0);
+      renderQuiz();
+      renderShop();
+      updateHUD();
+      setInterval(stepFactoryPhysics, 160);
+    });
+  </script>
+</body>
+</html>
